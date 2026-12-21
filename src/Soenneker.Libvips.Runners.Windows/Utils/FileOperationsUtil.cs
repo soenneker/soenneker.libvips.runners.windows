@@ -46,11 +46,8 @@ public sealed class FileOperationsUtil : IFileOperationsUtil
         string extractionDirectory = await _directoryUtil.CreateTempDirectory(cancellationToken);
         ZipFile.ExtractToDirectory(asset, extractionDirectory);
 
-        string distributionDirectory = (await _directoryUtil.GetAllDirectories(extractionDirectory, cancellationToken))
-                                       .Single(path => Path.GetFileName(path).StartsWith("vips-dev-", StringComparison.Ordinal));
-
-        string stageDirectory = await _directoryUtil.CreateTempDirectory(cancellationToken);
-        await _directoryUtil.CopyDirectory(distributionDirectory, stageDirectory, cancellationToken: cancellationToken);
+        string stageDirectory = (await _directoryUtil.GetAllDirectories(extractionDirectory, cancellationToken))
+                                       .Single(path => Path.GetFileName(path.AsSpan()).StartsWith("vips-dev-", StringComparison.Ordinal));
 
         string executable = Path.Combine(stageDirectory, "bin", "vips.exe");
         if (!await _fileUtil.Exists(executable, cancellationToken))
