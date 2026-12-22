@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -12,7 +13,7 @@ using Soenneker.Utils.File.Abstract;
 
 namespace Soenneker.Libvips.Runners.Windows.Utils;
 
-public sealed class FileOperationsUtil : IFileOperationsUtil
+public sealed partial class FileOperationsUtil : IFileOperationsUtil
 {
     public string? Version { get; private set; }
 
@@ -53,9 +54,21 @@ public sealed class FileOperationsUtil : IFileOperationsUtil
         if (!await _fileUtil.Exists(executable, cancellationToken))
             throw new FileNotFoundException("The libvips distribution did not contain bin/vips.exe.", executable);
 
-        _logger.LogInformation("Prepared Windows x64 libvips runtime at {StageDirectory}", stageDirectory);
-        Version = System.Text.RegularExpressions.Regex.Match(Path.GetFileName(asset), @"\d+\.\d+\.\d+(?:\.\d+)?").Value;
+        if (_logger.IsEnabled(LogLevel.Information))
+            _logger.LogInformation("Prepared Windows x64 libvips runtime at {StageDirectory}", stageDirectory);
+        Version = ReadVersion(asset);
         return stageDirectory;
     }
 
+    private static string ReadVersion(string asset)
+    {
+        ReadOnlySpan<char> name = Path.GetFileName(asset.AsSpan());
+        foreach (ValueMatch match in VersionPattern().EnumerateMatches(name))
+            return name.Slice(match.Index, match.Length).ToString();
+
+        return string.Empty;
+    }
+
+    [GeneratedRegex(@"\d+\.\d+\.\d+(?:\.\d+)?")]
+    private static partial Regex VersionPattern();
 }
